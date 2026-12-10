@@ -1,6 +1,15 @@
-import { NextResponse } from "next/server";
-import { DIAGNOSTICS } from "@/lib/fixtures";
+/* Прокси GET /api/diagnostics — рабочий каталог и последние LLM-вызовы ядра. */
+import { coreUnavailable, fetchCore, proxyResponse } from "@/lib/sec-config";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json(DIAGNOSTICS, { headers: { "cache-control": "no-store" } });
+  let upstream: Response;
+  try {
+    upstream = await fetchCore("/api/diagnostics");
+  } catch {
+    return coreUnavailable();
+  }
+  return proxyResponse(upstream);
 }
