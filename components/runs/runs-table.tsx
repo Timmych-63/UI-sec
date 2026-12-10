@@ -1,15 +1,24 @@
 "use client";
 
-/* Таблица истории запусков — строки появляются со stagger (time-based CSS). */
+/* Таблица истории запусков — данные с диска <SEC_ROOT>/runs; строки появляются
+   со stagger (time-based CSS). Статусы — protective: неизвестные показываются как есть. */
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/primitives";
+import { Banner } from "@/components/ui/banner";
 import { useRuns } from "@/lib/api";
-import { VERDICT_LABEL, dateShort, dur } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { STATUS_LABEL, STATUS_TONE, dateShort } from "@/lib/format";
 
 export function RunsTable() {
-  const { data: runs, isLoading } = useRuns();
+  const { data: runs, isLoading, isError, error } = useRuns();
+
+  if (isError) {
+    return (
+      <Banner tone="err" title="История прогонов недоступна">
+        {error instanceof Error ? error.message : "запрос /api/runs не выполнен"}
+      </Banner>
+    );
+  }
 
   if (isLoading || !runs) {
     return (
@@ -26,21 +35,19 @@ export function RunsTable() {
           <thead>
             <tr className="border-b border-border bg-card-muted text-left text-[11px] uppercase tracking-wide text-muted-foreground">
               <th className="px-3 py-2 font-medium">ID прогона</th>
-              <th className="px-3 py-2 font-medium">Начало</th>
-              <th className="px-3 py-2 font-medium text-right">Циклов</th>
-              <th className="px-3 py-2 font-medium text-right">RED</th>
-              <th className="px-3 py-2 font-medium text-right">BLUE</th>
-              <th className="px-3 py-2 font-medium text-right">Находок</th>
-              <th className="px-3 py-2 font-medium text-right">Патчей</th>
-              <th className="px-3 py-2 font-medium text-right">Регрессий</th>
-              <th className="px-3 py-2 font-medium">Вердикт</th>
-              <th className="px-3 py-2 font-medium text-right">Длительность</th>
+              <th className="px-3 py-2 font-medium">Профиль</th>
+              <th className="px-3 py-2 font-medium">Статус</th>
+              <th className="px-3 py-2 font-medium">Фаза</th>
+              <th className="px-3 py-2 text-right font-medium">Кругов</th>
+              <th className="px-3 py-2 text-right font-medium">Заявлено</th>
+              <th className="px-3 py-2 font-medium">Обновлён</th>
               <th className="w-8" />
             </tr>
           </thead>
           <tbody>
             {runs.map((r, i) => {
-              const v = VERDICT_LABEL[r.verdict];
+              const rounds =
+                r.rounds_requested !== null ? `${r.rounds_done}/${r.rounds_requested}` : String(r.rounds_done);
               return (
                 <tr
                   key={r.id}
@@ -54,41 +61,20 @@ export function RunsTable() {
                     >
                       {r.id}
                     </Link>
-                    {r.status === "running" && (
-                      <Badge tone="ok" className="ml-2">идёт</Badge>
-                    )}
                   </td>
-                  <td className="tabular px-3 py-2.5 text-xs text-muted-foreground">
-                    {dateShort(r.started_at)}
-                  </td>
-                  <td className="tabular px-3 py-2.5 text-right text-xs">{r.cycles}</td>
-                  <td className="tabular px-3 py-2.5 text-right text-xs font-medium text-redteam">
-                    {r.red_score}
-                  </td>
-                  <td className="tabular px-3 py-2.5 text-right text-xs font-medium text-blueteam">
-                    {r.blue_score}
-                  </td>
-                  <td className="tabular px-3 py-2.5 text-right text-xs">{r.findings}</td>
-                  <td className="tabular px-3 py-2.5 text-right text-xs">{r.patches}</td>
-                  <td
-                    className={cn(
-                      "tabular px-3 py-2.5 text-right text-xs",
-                      r.regressions > 0 ? "text-warn" : "text-muted-foreground",
-                    )}
-                  >
-                    {r.regressions}
-                  </td>
+                  <td className="px-3 py-2.5 text-xs text-muted-foreground">{r.profile}</td>
                   <td className="px-3 py-2.5">
-                    <Badge
-                      tone={
-                        v.tone === "ok" ? "ok" : v.tone === "err" ? "err" : v.tone === "warn" ? "warn" : "blue"
-                      }
-                    >
-                      {v.text}
+                    <Badge tone={STATUS_TONE[r.status] ?? "neutral"}>
+                      {STATUS_LABEL[r.status] ?? r.status}
                     </Badge>
                   </td>
+                  <td className="px-3 py-2.5 text-xs text-muted-foreground">{r.phase ?? "—"}</td>
+                  <td className="tabular px-3 py-2.5 text-right text-xs">{rounds}</td>
                   <td className="tabular px-3 py-2.5 text-right text-xs text-muted-foreground">
-                    {dur(r.duration_s)}
+                    {r.rounds_requested ?? "—"}
+                  </td>
+                  <td className="tabular px-3 py-2.5 text-xs text-muted-foreground">
+                    {dateShort(r.updated_at)}
                   </td>
                   <td className="px-2 py-2.5 text-right">
                     <ChevronRight className="size-4 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5" />
@@ -96,6 +82,13 @@ export function RunsTable() {
                 </tr>
               );
             })}
+            {runs.length === 0 && (
+              <tr>
+                <td colSpan={8} className="px-3 py-8 text-center text-xs text-muted-foreground">
+                  Прогонов не найдено — запустите первый прогон на странице «Обзор».
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

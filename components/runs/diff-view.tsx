@@ -1,11 +1,12 @@
 "use client";
 
-/* Рендер unified diff: раскраска строк (+/-/@@/заголовок), номера строк.
-   Данные приходят из /api/diff (в SEC — /api/diff). */
+/* Рендер unified diff (строки +/-/@@/заголовок). Текст патча приходит из
+   /api/diff?id=&round=&file= — git diff --no-index backup/round_N vs patches/round_N. */
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { ChevronRight, Copy, Check } from "lucide-react";
 import { Badge } from "@/components/ui/primitives";
-import type { DiffFile } from "@/lib/types";
+import { Banner } from "@/components/ui/banner";
+import { useDiff } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type Row = { kind: "meta" | "hunk" | "add" | "del" | "ctx"; text: string };
@@ -28,14 +29,23 @@ const ROW_STYLE: Record<Row["kind"], string> = {
   ctx: "text-foreground/80",
 };
 
-function DiffFileView({ file }: { file: DiffFile }) {
-  const [open, setOpen] = useState(true);
+export function DiffView({
+  runId,
+  round,
+  file,
+}: {
+  runId: string;
+  round: number | null;
+  file: string | null;
+}) {
+  const enabled = Boolean(runId && round && file);
+  const { data, isLoading, isError, error } = useDiff(runId, round, file);
   const [copied, setCopied] = useState(false);
-  const rows = parsePatch(file.patch);
 
   async function copy() {
+    if (!data) return;
     try {
-      await navigator.clipboard.writeText(file.patch);
+      await navigator.clipboard.writeText(data.diff);
       setCopied(true);
       setTimeout(() => setCopied(false), 1200);
     } catch {
@@ -43,21 +53,49 @@ function DiffFileView({ file }: { file: DiffFile }) {
     }
   }
 
+  if (!enabled) {
+    return (
+      <div className="rounded-lg border border-border bg-card p-8 text-center text-xs text-muted-foreground">
+        Выберите раунд и файл патча.
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="rounded-lg border border-border bg-card p-8 text-center text-xs text-muted-foreground">
+        считаю diff ({file})…
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Banner tone="err" title="Diff недоступен">
+        {error instanceof Error ? error.message : "—"}
+      </Banner>
+    );
+  }
+
+  const diff = data?.diff ?? "";
+  if (!diff.trim()) {
+    return (
+      <div className="rounded-lg border border-border bg-card p-8 text-center text-xs text-muted-foreground">
+        Файлы идентичны — изменений в этом патче нет.
+      </div>
+    );
+  }
+
+  const rows = parsePatch(diff);
+  const added = rows.filter((r) => r.kind === "add").length;
+  const removed = rows.filter((r) => r.kind === "del").length;
+
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div className="flex items-center gap-2 border-b border-border bg-card-muted px-3 py-2">
-        <button
-          onClick={() => setOpen((v) => !v)}
-          className="flex items-center gap-1 text-xs font-medium cursor-pointer"
-        >
-          <ChevronRight
-            className={cn("size-3.5 text-muted-foreground transition-transform", open && "rotate-90")}
-          />
-          <span className="font-mono">{file.path}</span>
-        </button>
-        <span className="tabular ml-auto text-[11px]">
-          <span className="text-ok">+{file.added}</span>{" "}
-          <span className="text-err">−{file.removed}</span>
+        <span className="font-mono text-xs">{file}</span>
+        <span className="ml-auto tabular text-[11px]">
+          <span className="text-ok">+{added}</span> <span className="text-err">−{removed}</span>
         </span>
         <button
           onClick={copy}
@@ -67,45 +105,22 @@ function DiffFileView({ file }: { file: DiffFile }) {
           {copied ? <Check className="size-3.5 text-ok" /> : <Copy className="size-3.5" />}
         </button>
       </div>
-      {open && (
-        <div className="overflow-x-auto">
-          <pre className="py-1 font-mono text-[11.5px] leading-5">
-            {rows.map((r, i) => (
-              <div key={i} className={cn("flex min-w-max px-3", ROW_STYLE[r.kind])}>
-                <span className="tabular w-8 shrink-0 select-none pr-2 text-right text-muted-foreground/50">
-                  {r.kind === "ctx" || r.kind === "add" || r.kind === "del" ? i + 1 : ""}
-                </span>
-                <span className="whitespace-pre">{r.text || " "}</span>
-              </div>
-            ))}
-          </pre>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function DiffView({ files }: { files: DiffFile[] }) {
-  if (files.length === 0) {
-    return (
-      <div className="rounded-lg border border-border bg-card p-8 text-center text-xs text-muted-foreground">
-        Для этого прогона патчей не зафиксировано.
+      <div className="overflow-x-auto">
+        <pre className="py-1 font-mono text-[11.5px] leading-5">
+          {rows.map((r, i) => (
+            <div key={i} className={cn("flex min-w-max px-3", ROW_STYLE[r.kind])}>
+              <span className="tabular w-8 shrink-0 select-none pr-2 text-right text-muted-foreground/50">
+                {r.kind === "ctx" || r.kind === "add" || r.kind === "del" ? i + 1 : ""}
+              </span>
+              <span className="whitespace-pre">{r.text || " "}</span>
+            </div>
+          ))}
+        </pre>
       </div>
-    );
-  }
-  const totalAdd = files.reduce((s, f) => s + f.added, 0);
-  const totalDel = files.reduce((s, f) => s + f.removed, 0);
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <span>патчей: {files.length}</span>
-        <Badge tone="ok" className="tabular">+{totalAdd}</Badge>
-        <Badge tone="err" className="tabular">−{totalDel}</Badge>
-        <span className="ml-auto">данные /api/diff</span>
+      <div className="border-t border-border px-3 py-1.5 text-[10px] text-muted-foreground">
+        <Badge tone="neutral">git diff --no-index</Badge>{" "}
+        backup/round_{round}/{file} → patches/round_{round}/{file}
       </div>
-      {files.map((f) => (
-        <DiffFileView key={f.path} file={f} />
-      ))}
     </div>
   );
 }

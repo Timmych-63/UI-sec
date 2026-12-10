@@ -6,17 +6,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import {
-  Activity, ScrollText, Settings, Shield, Swords, Terminal, FileText,
+  Activity, BookOpen, ClipboardCheck, Settings, Shield, Swords, Terminal, FileText,
 } from "lucide-react";
 import { useSecState } from "@/lib/api";
+import { PHASE_LABEL, STATUS_LABEL } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { dur, elapsedSince } from "@/lib/format";
 
 const NAV = [
   {
     group: "Мониторинг",
     items: [
-      { href: "/", label: "Обзор", icon: Activity },
+      { href: "/overview", label: "Обзор", icon: Activity },
       { href: "/logs", label: "Живой лог", icon: Terminal },
     ],
   },
@@ -25,6 +25,13 @@ const NAV = [
     items: [
       { href: "/runs", label: "Запуски", icon: Swords },
       { href: "/reports", label: "Отчёты", icon: FileText },
+    ],
+  },
+  {
+    group: "Проект",
+    items: [
+      { href: "/brain", label: "Мозг проекта", icon: BookOpen },
+      { href: "/qa", label: "QA-проверки", icon: ClipboardCheck },
     ],
   },
   {
@@ -41,13 +48,14 @@ export function AppSidebar({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const { data: state } = useSecState();
+  const { data: state, isError } = useSecState();
+  const profileLabel = state?.config ? state.profiles[state.config.profile] ?? state.config.profile : null;
 
   return (
     <aside className={cn("w-60 shrink-0 flex-col border-r border-border bg-card", className)}>
       {/* бренд */}
       <Link
-        href="/"
+        href="/overview"
         onClick={onNavigate}
         className="flex items-center gap-2.5 border-b border-border px-4 h-14"
       >
@@ -69,8 +77,7 @@ export function AppSidebar({
             </div>
             <ul className="flex flex-col gap-0.5">
               {g.items.map((item) => {
-                const active =
-                  item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <li key={item.href} className="relative">
                     {active && (
@@ -101,27 +108,37 @@ export function AppSidebar({
 
       {/* текущий прогон */}
       <div className="border-t border-border p-3">
-        {state ? (
+        {isError ? (
+          <div className="rounded-md bg-card-muted p-2.5 text-[11px] text-warn">
+            Ядро SEC недоступно
+          </div>
+        ) : state ? (
           <div className="rounded-md bg-card-muted p-2.5">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-              <span className="font-mono">{state.run_id}</span>
-              <span className="flex items-center gap-1 text-ok">
-                <span className="relative flex size-1.5">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-60" />
-                  <span className="relative inline-flex size-1.5 rounded-full bg-ok" />
+              <span>{profileLabel ?? "профиль не выбран"}</span>
+              {state.running && (
+                <span className="flex items-center gap-1 text-ok">
+                  <span className="relative flex size-1.5">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-60" />
+                    <span className="relative inline-flex size-1.5 rounded-full bg-ok" />
+                  </span>
+                  live
                 </span>
-                live
-              </span>
+              )}
             </div>
             <div className="mt-1 tabular text-xs text-foreground">
-              цикл {state.cycle}/{state.cycles_total} · идёт {dur(elapsedSince(state.started_at))}
+              {state.running
+                ? `${PHASE_LABEL[state.phase ?? ""] ?? state.phase ?? "фаза —"} · круг ${state.round}`
+                : state.can_resume
+                  ? `${STATUS_LABEL[state.status] ?? state.status} · можно продолжить`
+                  : STATUS_LABEL[state.status] ?? state.status}
             </div>
           </div>
         ) : (
           <div className="h-14 animate-pulse rounded-md bg-card-muted" />
         )}
         <div className="mt-2 px-1 text-[10px] text-muted-foreground">
-          v0.3.1 · демо на фикстурах
+          v0.4.0 · UI подключён к ядру SEC
         </div>
       </div>
     </aside>

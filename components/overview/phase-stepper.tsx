@@ -1,13 +1,12 @@
 "use client";
 
-/* Степпер фаз цикла. Активная фаза подчёркивается shared-layout индикатором
+/* Степпер фаз круга. Активная фаза подчёркивается shared-layout индикатором
    (layoutId) и пульсирующей точкой. Переходы — transform/opacity. */
 import { motion } from "framer-motion";
 import { Brain, Crosshair, ShieldCheck, Swords, Wrench } from "lucide-react";
 import { MotionCard } from "@/components/ui/primitives";
 import { useSecEvents, useSecState } from "@/lib/api";
 import { PHASES } from "@/lib/types";
-import type { Phase } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, typeof Crosshair> = {
@@ -22,14 +21,12 @@ export function PhaseStepper() {
   const { data: state } = useSecState();
   const { events } = useSecEvents(50);
 
-  // активная фаза: сначала живая (SSE), затем state.json
-  const lastPhaseEv = [...events].reverse().find((e) => e.kind === "phase");
-  const active: Phase | undefined =
-    (lastPhaseEv && lastPhaseEv.kind === "phase" ? lastPhaseEv.phase : undefined) ??
-    state?.phase;
-  const cycle =
-    (lastPhaseEv && lastPhaseEv.kind === "phase" ? lastPhaseEv.cycle : undefined) ??
-    state?.cycle ?? 0;
+  // активная фаза: сначала живая (SSE), затем state ядра
+  const lastPhaseEv = [...events].reverse().find((e) => e.type === "phase");
+  const evPhase = lastPhaseEv && typeof lastPhaseEv.phase === "string" ? lastPhaseEv.phase : undefined;
+  const evRound = lastPhaseEv && typeof lastPhaseEv.round === "number" ? lastPhaseEv.round : undefined;
+  const active: string | undefined = evPhase ?? state?.phase ?? undefined;
+  const round = evRound ?? state?.round ?? 0;
   const order = PHASES.findIndex((p) => p.key === active);
   const teamOf = (team: string) =>
     team === "red" ? "text-redteam" : team === "blue" ? "text-blueteam" : "text-muted-foreground";
@@ -37,8 +34,10 @@ export function PhaseStepper() {
   return (
     <MotionCard delay={0.15} className="p-4">
       <div className="mb-3 flex items-center justify-between">
-        <span className="text-xs font-medium text-muted-foreground">Цикл {cycle} · конвейер фаз</span>
-        <span className="text-[11px] text-muted-foreground">RED → BLUE → проверка</span>
+        <span className="text-xs font-medium text-muted-foreground">Круг {round} · конвейер фаз</span>
+        <span className="text-[11px] text-muted-foreground">
+          {active && !(active in ICONS) ? `фаза ядра: ${active}` : "RED → BLUE → проверка"}
+        </span>
       </div>
       <div className="grid grid-cols-5 gap-2">
         {PHASES.map((p, i) => {

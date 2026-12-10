@@ -1,43 +1,41 @@
 "use client";
 
-/* График счёта по циклам (Recharts, данные из metrics.csv SEC). */
+/* График активности прогонов (Recharts, данные /api/metrics с диска
+   <SEC_ROOT>/runs): находки и патчи по последним 20 прогонам. */
 import {
-  Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import { MotionCard } from "@/components/ui/primitives";
 import { useMetrics } from "@/lib/api";
 
+const shortId = (id: string) => (id.length > 14 ? `${id.slice(0, 13)}…` : id);
+
 export function ScoreChart() {
   const { data } = useMetrics();
+  const points = (data ?? []).map((p) => ({ ...p, label: shortId(p.label) }));
 
   return (
     <MotionCard delay={0.2} className="p-4">
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-sm font-semibold tracking-tight">Счёт по циклам</span>
-        <span className="text-[11px] text-muted-foreground">metrics.csv · текущий прогон</span>
+        <span className="text-sm font-semibold tracking-tight">Активность прогонов</span>
+        <span className="text-[11px] text-muted-foreground">/api/metrics · последние 20 прогонов</span>
       </div>
       <div className="h-52">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data ?? []} margin={{ top: 4, right: 8, bottom: 0, left: -18 }}>
-            <defs>
-              <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--redteam)" stopOpacity={0.25} />
-                <stop offset="100%" stopColor="var(--redteam)" stopOpacity={0.02} />
-              </linearGradient>
-              <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--blueteam)" stopOpacity={0.25} />
-                <stop offset="100%" stopColor="var(--blueteam)" stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
+          <BarChart data={points} margin={{ top: 4, right: 8, bottom: 0, left: -18 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
             <XAxis
-              dataKey="cycle"
-              tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              dataKey="label"
+              tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
               tickLine={false}
               axisLine={{ stroke: "var(--border)" }}
+              interval={0}
+              angle={-35}
+              height={46}
+              textAnchor="end"
             />
             <YAxis
-              domain={[0, 100]}
+              allowDecimals={false}
               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               tickLine={false}
               axisLine={false}
@@ -50,29 +48,30 @@ export function ScoreChart() {
                 fontSize: 12,
                 color: "var(--foreground)",
               }}
-              labelFormatter={(c) => `цикл ${c}`}
+              labelFormatter={(l) => `прогон ${l}`}
             />
-            <Area
-              type="monotone"
-              dataKey="red"
-              name="RED"
-              stroke="var(--redteam)"
-              strokeWidth={1.8}
-              fill="url(#gRed)"
+            <Bar
+              dataKey="findings"
+              name="Находки"
+              fill="var(--redteam)"
+              radius={[3, 3, 0, 0]}
               isAnimationActive={false}
             />
-            <Area
-              type="monotone"
-              dataKey="blue"
-              name="BLUE"
-              stroke="var(--blueteam)"
-              strokeWidth={1.8}
-              fill="url(#gBlue)"
+            <Bar
+              dataKey="patches"
+              name="Патчи"
+              fill="var(--blueteam)"
+              radius={[3, 3, 0, 0]}
               isAnimationActive={false}
             />
-          </AreaChart>
+          </BarChart>
         </ResponsiveContainer>
       </div>
+      {points.length === 0 && (
+        <div className="mt-2 text-center text-xs text-muted-foreground">
+          нет данных: прогонов не найдено или SEC_ROOT не задан
+        </div>
+      )}
     </MotionCard>
   );
 }

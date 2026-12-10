@@ -7,9 +7,11 @@ import { Badge } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
 const CRUMBS: { prefix: string; label: string }[] = [
+  { prefix: "/overview", label: "Обзор" },
   { prefix: "/runs", label: "Запуски" },
   { prefix: "/logs", label: "Живой лог" },
   { prefix: "/reports", label: "Отчёты" },
+  { prefix: "/brain", label: "Мозг проекта" },
   { prefix: "/settings", label: "Настройки" },
 ];
 
@@ -21,7 +23,7 @@ export function AppHeader({
   mobileNav: boolean;
 }) {
   const pathname = usePathname();
-  const { data: state } = useSecState();
+  const { data: state, isError, isPending } = useSecState();
   const crumb =
     CRUMBS.find((c) => (c.prefix === "/" ? pathname === "/" : pathname.startsWith(c.prefix)))
       ?.label ?? "Обзор";
@@ -35,6 +37,9 @@ export function AppHeader({
       /* ignore */
     }
   }
+
+  const provider = state?.config?.provider;
+  const ollamaUrl = state?.config?.ollama_url;
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card px-4">
@@ -56,20 +61,30 @@ export function AppHeader({
       </div>
 
       <div className="ml-auto flex items-center gap-2">
-        <Badge tone="warn" title="Данные от route-handlers Next, зеркалящих контракт SEC">
-          фикстуры · демо
+        <Badge tone={isError ? "err" : isPending ? "neutral" : "ok"}>
+          {isError ? "ядро недоступно" : isPending ? "подключение…" : "ядро SEC"}
         </Badge>
         <span
           className="hidden items-center gap-1.5 rounded-md border border-border px-2 py-1 text-[11px] text-muted-foreground sm:flex"
-          title={state ? `Ollama ${state.ollama.url} · vRAM ${state.ollama.vram_used_gb}/${state.ollama.vram_total_gb} ГБ` : "…"}
+          title={provider === "ollama" ? `Ollama ${ollamaUrl ?? "…"}` : "LLM отключён (mock)"}
         >
           <span
             className={cn(
               "size-1.5 rounded-full",
-              state?.ollama.status === "ok" ? "bg-ok" : state ? "bg-warn animate-pulse" : "bg-muted-foreground",
+              isError
+                ? "bg-err"
+                : provider === "ollama"
+                  ? "bg-ok"
+                  : provider === "mock"
+                    ? "bg-muted-foreground"
+                    : "bg-muted-foreground",
             )}
           />
-          Ollama {state ? (state.ollama.status === "ok" ? "ok" : state.ollama.status) : "…"}
+          {!provider
+            ? "LLM …"
+            : provider === "ollama"
+              ? `Ollama · ${ollamaUrl ?? "…"}`
+              : "LLM: mock"}
         </span>
         <button
           onClick={toggleTheme}
