@@ -69,12 +69,12 @@ export const LOGS: LogLine[] = [
 const DIFF_AUTH = `--- a/app/auth/session.py
 +++ b/app/auth/session.py
 @@ -12,18 +12,26 @@ import time
-class SessionManager:
-    def __init__(self, secret: str):
-        self.secret = secret
+ class SessionManager:
+     def __init__(self, secret: str):
+         self.secret = secret
 +        self.revoked: set[str] = set()
-
-    def create_token(self, user_id: str) -> str:
+ 
+     def create_token(self, user_id: str) -> str:
 -        payload = {"sub": user_id, "exp": time.time() + 86400 * 30}
 -        return jwt.encode(payload, self.secret, algorithm="HS256")
 +        # fix(SEC-042): срок жизни токена 30 дней -> 1 час, добавлен jti
@@ -85,16 +85,16 @@ class SessionManager:
 +            "jti": secrets.token_urlsafe(16),
 +        }
 +        return jwt.encode(payload, self.secret, algorithm="HS256")
-
-    def verify_token(self, token: str) -> dict:
+ 
+     def verify_token(self, token: str) -> dict:
 -        return jwt.decode(token, self.secret, algorithms=["HS256"])
 +        claims = jwt.decode(token, self.secret, algorithms=["HS256"])
 +        jti = claims.get("jti")
 +        if jti and jti in self.revoked:
 +            raise InvalidTokenError("token revoked")
 +        return claims
-
-    def revoke_token(self, token: str) -> None:
+ 
+     def revoke_token(self, token: str) -> None:
 -        pass  # TODO: инвалидация не реализована
 +        claims = jwt.decode(token, self.secret, algorithms=["HS256"])
 +        if claims.get("jti"):
@@ -103,8 +103,8 @@ class SessionManager:
 const DIFF_REPORT = `--- a/app/api/report.py
 +++ b/app/api/report.py
 @@ -8,14 +8,17 @@ from flask import abort, send_from_directory
-@app.route("/api/report/<path:relpath>")
-def serve_report(relpath: str):
+ @app.route("/api/report/<path:relpath>")
+ def serve_report(relpath: str):
 -    full = os.path.normpath(os.path.join(app.config["WORKDIR"], relpath))
 -    if not os.path.isfile(full):
 -        abort(404)
@@ -121,8 +121,8 @@ def serve_report(relpath: str):
 const DIFF_AUTH_LIMIT = `--- a/app/api/auth.py
 +++ b/app/api/auth.py
 @@ -21,9 +21,16 @@ LOGIN_ATTEMPTS = {}
-@app.route("/login", methods=["POST"])
-def login():
+ @app.route("/login", methods=["POST"])
+ def login():
 -    if check_password(request.form["user"], request.form["password"]):
 -        return make_session(request.form["user"])
 -    abort(401)
