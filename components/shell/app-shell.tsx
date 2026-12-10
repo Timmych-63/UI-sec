@@ -1,11 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { QaShell } from "@/components/qa/qa-shell";
 import { AppSidebar } from "./sidebar";
 import { AppHeader } from "./header";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileNav, setMobileNav] = useState(false);
+  const path = usePathname();
+  if (path === "/" || path === "/qa") return <QaShell>{children}</QaShell>;
 
   return (
     <div className="flex h-dvh w-full overflow-hidden">
