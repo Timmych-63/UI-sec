@@ -1,5 +1,13 @@
-/* Контракт данных SEC (по исследованию web.py) + клиентские типы событий.
-   Единственная точка правды для UI: при интеграции в SEC правится только lib/api.ts. */
+/* Контракт реального ядра SEC (Flask, orchestrator/web.py) + клиентские типы.
+   Единственная точка правды для UI: при изменении контракта ядра правятся
+   этот файл и lib/api.ts. Состав state.json ядра не фиксирован — поля снимка
+   читаются защитно (Record<string, unknown>). */
+
+/* ---------- статусы, фазы, режимы ---------- */
+export type SecStatus = "idle" | "running" | "finished" | "stopped" | "error";
+export type Provider = "mock" | "ollama";
+export type IsolationMode = "host" | "docker" | "auto";
+export type PatchingMode = "auto" | "hunks" | "whole_file";
 
 export type Phase =
   | "red_recon"
@@ -17,102 +25,198 @@ export const PHASES: { key: Phase; label: string; team: "red" | "blue" | "sys" }
   { key: "blue_verify", label: "Проверка", team: "blue" },
 ];
 
-export type LogLevel = "DEBUG" | "INFO" | "WARN" | "ERROR";
-export type LogSource = "system" | "ollama" | "red" | "blue";
-
-export interface LogLine {
-  ts: string;
-  level: LogLevel;
-  source: LogSource;
-  msg: string;
+/* ---------- конфигурация (GET /api/state -> config, POST /api/config) ---------- */
+export interface SecModels {
+  red: string;
+  blue: string;
+  architect: string;
 }
+
+export interface SecLlm {
+  temperature: number;
+  max_tokens: number;
+  num_ctx: number;
+  timeout_s?: number;
+  retries?: number;
+  strict_json?: boolean;
+}
+
+/** Конфигурация ядра в виде, который принимает POST /api/run и POST /api/config. */
+export interface SecCoreConfig {
+  profile: string;
+  provider: Provider;
+  ollama_url: string;
+  models: SecModels;
+  rounds: number;
+  max_findings_per_round: number;
+  max_patches_per_round: number;
+  allow_llm_poc: boolean;
+  architect_enabled: boolean;
+  isolation_mode: IsolationMode;
+  patching_mode: PatchingMode;
+  llm: SecLlm;
+}
+
+/** Плоская конфигурация, отдаваемая UI-роутом GET /api/config. */
+export interface SecConfig extends SecCoreConfig {
+  profiles: Record<string, string>;
+  can_resume: boolean;
+  running: boolean;
+}
+
+/* ---------- GET /api/state ---------- */
+/** Снимок run state.json — читается защитно, ключи зависят от версии ядра. */
+export type RunStateSnapshot = Record<string, unknown>;
 
 export interface SecState {
-  run_id: string;
-  phase: Phase;
-  cycle: number;
-  cycles_total: number;
-  started_at: string;
-  red: { model: string; findings: number; exploits: number };
-  blue: { model: string; patches: number; applied: number; regressions: number };
-  ollama: { status: "ok" | "degraded" | "down"; url: string; vram_used_gb: number; vram_total_gb: number };
-  score: { red: number; blue: number };
+  running: boolean;
+  status: SecStatus;
+  phase: string | null;
+  round: number;
+  workdir: string | null;
+  profiles: Record<string, string>;
+  can_resume: boolean;
+  config: SecCoreConfig | null;
+  state: RunStateSnapshot | null;
+  reports_dir: string | null;
 }
 
-export type RunVerdict = "blue_won" | "red_won" | "partial" | "running";
+/* ---------- GET /api/logs (инкрементальный ring buffer) ---------- */
+export interface LogLine {
+  id: number;
+  source: string;
+  message: string;
+}
 
+export interface LogsResponse {
+  entries: LogLine[];
+  last_id: number;
+}
+
+/* ---------- GET /api/diagnostics ---------- */
+export interface Diagnostics {
+  workdir: string | null;
+  calls: unknown[];
+}
+
+/* ---------- прогоны (диск <SEC_ROOT>/runs, только чтение) ---------- */
 export interface RunItem {
   id: string;
-  started_at: string;
-  duration_s: number;
-  cycles: number;
-  red_score: number;
-  blue_score: number;
-  findings: number;
-  patches: number;
-  regressions: number;
-  verdict: RunVerdict;
-  status: "running" | "done";
+  profile: string;
+  status: string;
+  phase: string | null;
+  rounds_done: number;
+  rounds_requested: number | null;
+  updated_at: string;
 }
 
-export interface MetricsPoint {
-  cycle: number;
-  red: number;
-  blue: number;
-  findings: number;
-  patches: number;
-  tokens: number;
-  latency_ms: number;
+export interface ReportFileInfo {
+  file: string;
+  size: number;
 }
 
-export interface DiffFile {
-  path: string;
-  added: number;
-  removed: number;
-  patch: string; // unified diff
-}
-
-export interface DiagnosticError {
-  ts: string;
-  where: string;
-  text: string;
-}
-
-export interface Diagnostics {
-  latency_p50_ms: number;
-  latency_p95_ms: number;
-  tokens_per_s: number;
-  vram_used_gb: number;
-  vram_total_gb: number;
-  llm_requests: number;
-  llm_errors: number;
-  errors: DiagnosticError[];
+export interface PatchFiles {
+  round: number;
+  files: string[];
 }
 
 export interface RunDetail {
-  run: RunItem;
-  logs: LogLine[];
-  diffs: DiffFile[];
-  diagnostics: Diagnostics;
-  metrics: MetricsPoint[];
-  artifacts: { path: string; kind: "evidence" | "report" | "log" | "data"; size: string }[];
-  summary_md: string;
+  id: string;
+  profile: string;
+  state: RunStateSnapshot | null;
+  reports: ReportFileInfo[];
+  rounds_available: number[];
+  patches: PatchFiles[];
 }
 
+/* ---------- GET /api/report, GET /api/diff ---------- */
 export interface ReportPayload {
-  run_id: string;
-  summary_md: string;
-  metrics: MetricsPoint[];
+  file: string;
+  mime: "text/html" | "text/plain";
+  content: string;
 }
 
-export interface SecConfig {
-  ollama: { url: string; model_red: string; model_blue: string; temperature: number };
-  loop: { max_cycles: number; autostart: boolean };
-  server: { host: string; port: number };
+export interface DiffPayload {
+  file: string;
+  round: number;
+  diff: string;
 }
 
-/* --- поток событий SSE /api/events --- */
-export type SecEvent =
-  | { kind: "log"; ts: string; level: LogLevel; source: LogSource; msg: string }
-  | { kind: "phase"; ts: string; phase: Phase; cycle: number }
-  | { kind: "metric"; ts: string; red?: number; blue?: number; findings?: number; patches?: number };
+/* ---------- GET /api/metrics (активность прогонов) ---------- */
+export interface MetricsPoint {
+  id: string;
+  label: string;
+  rounds_done: number;
+  findings: number | null;
+  patches: number | null;
+  status: string;
+}
+
+/* ---------- GET /api/brain ---------- */
+export interface BrainComponent {
+  id: string;
+  kind: string;
+  file_count: number;
+}
+
+export interface BrainView {
+  commit: string;
+  snapshot: string;
+  files: number;
+  indexed: number;
+  excluded: number;
+  parse_errors: number;
+  partial: boolean;
+  component_count: number;
+  components: BrainComponent[];
+  runtime_verified: boolean;
+}
+
+export interface BrainPayload {
+  configured: boolean;
+  verified: boolean;
+  hint?: string;
+  error?: string;
+  view?: BrainView;
+}
+
+/* ---------- POST /api/run ---------- */
+export interface StartRunPayload {
+  profile?: string;
+  rounds?: number;
+  provider?: Provider;
+  ollama_url?: string;
+  models?: SecModels;
+  max_findings_per_round?: number;
+  max_patches_per_round?: number;
+  allow_llm_poc?: boolean;
+  architect_enabled?: boolean;
+  isolation_mode?: IsolationMode;
+  patching_mode?: PatchingMode;
+  llm?: Partial<SecLlm>;
+  resume?: boolean;
+}
+
+export interface StartRunResult {
+  ok: boolean;
+  workdir: string;
+  resumed: boolean;
+}
+
+/* ---------- GET /api/ollama/models ---------- */
+export interface OllamaModels {
+  models: string[];
+  sizes: Record<string, number>;
+}
+
+/* ---------- SSE /api/events ----------
+   Кадр ядра: data: <json>, json = {type: string, ...поля}. Известные типы:
+   "run_status", "pull" ({model, status, pct}), фазовые и логовые события.
+   Состав полей не фиксирован — читается защитно (typeof-проверки). */
+export interface SecEvent {
+  type: string;
+  ts?: string;
+  /** время получения кадра клиентом (если ядро не прислало ts) */
+  received?: string;
+  [key: string]: unknown;
+}

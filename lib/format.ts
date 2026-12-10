@@ -1,3 +1,5 @@
+import type { SecEvent } from "./types";
+
 export function hhmmss(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleTimeString("ru-RU", { hour12: false });
@@ -22,11 +24,22 @@ export function elapsedSince(iso: string, now = Date.now()): number {
   return Math.max(0, (now - new Date(iso).getTime()) / 1000);
 }
 
-export const VERDICT_LABEL: Record<string, { text: string; tone: "ok" | "err" | "warn" | "run" }> = {
-  blue_won: { text: "BLUE win", tone: "ok" },
-  red_won: { text: "RED win", tone: "err" },
-  partial: { text: "Частично", tone: "warn" },
-  running: { text: "Идёт", tone: "run" },
+export const STATUS_LABEL: Record<string, string> = {
+  idle: "Ожидание",
+  running: "Идёт",
+  finished: "Завершён",
+  stopped: "Остановлен",
+  error: "Ошибка",
+  unknown: "Неизвестно",
+};
+
+export const STATUS_TONE: Record<string, "ok" | "warn" | "err" | "neutral" | "blue"> = {
+  idle: "neutral",
+  running: "blue",
+  finished: "ok",
+  stopped: "warn",
+  error: "err",
+  unknown: "neutral",
 };
 
 export const PHASE_LABEL: Record<string, string> = {
@@ -44,3 +57,46 @@ export const SOURCE_LABEL: Record<string, string> = {
   red: "RED",
   blue: "BLUE",
 };
+
+export function sourceLabel(source: string): string {
+  return SOURCE_LABEL[source] ?? source;
+}
+
+/** Размер файла в человекочитаемой форме (Б/КБ/МБ/ГБ). */
+export function formatBytes(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return "—";
+  const units = ["Б", "КБ", "МБ", "ГБ", "ТБ"];
+  let i = 0;
+  let v = n;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  return `${v >= 10 || i === 0 ? Math.round(v) : v.toFixed(1)} ${units[i]}`;
+}
+
+/* ---------- события SSE /api/events ---------- */
+/** Время события: поле ядра или момент получения кадра клиентом. */
+export function eventTime(ev: SecEvent): string {
+  return hhmmss(ev.ts ?? ev.received ?? new Date().toISOString());
+}
+
+/** Текст события: ядро не фиксирует имя поля — пробуем вероятные ключи. */
+export function eventMessage(ev: SecEvent): string {
+  for (const key of ["message", "msg", "text", "detail", "line"]) {
+    const v = ev[key];
+    if (typeof v === "string" && v.trim()) return v;
+  }
+  if (typeof ev.phase === "string") return ev.phase;
+  if (typeof ev.status === "string") return ev.status;
+  return "";
+}
+
+/** Источник события (для бейджа): source/team/model, иначе system. */
+export function eventSource(ev: SecEvent): string {
+  for (const key of ["source", "team", "model"]) {
+    const v = ev[key];
+    if (typeof v === "string" && v.trim()) return v;
+  }
+  return "system";
+}
