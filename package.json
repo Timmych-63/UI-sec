@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:qa": "node --test tests/qa-report.test.mjs"
+    "test:qa": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-switch": "^1.4.4",
