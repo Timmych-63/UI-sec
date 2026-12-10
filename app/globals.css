@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* SEC design tokens — «Tabler-дисциплина»: плоские поверхности, 1px бордеры,
+   один смысловой акцент на роль (RED / BLUE / ok / warn), без градиентов и глоу. */
+:root {
+  --background: #fafafa;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --redteam: #dc2626;
+  --redteam-soft: rgba(220, 38, 38, 0.08);
+  --blueteam: #2563eb;
+  --blueteam-soft: rgba(37, 99, 235, 0.08);
+  --ok: #16a34a;
+  --ok-soft: rgba(22, 163, 74, 0.09);
+  --warn: #b45309;
+  --warn-soft: rgba(180, 83, 9, 0.09);
+  --err: #dc2626;
+  --err-soft: rgba(220, 38, 38, 0.08);
+}
+
+.dark {
+  --background: #09090b;
+  --foreground: #e4e4e7;
+  --card: #101013;
+  --card-muted: #18181b;
+  --muted-foreground: #9f9fab;
+  --border: #232329;
+  --border-strong: #33333b;
+  --primary: #e4e4e7;
+  --primary-foreground: #09090b;
+  --redteam: #f87171;
+  --redteam-soft: rgba(248, 113, 113, 0.1);
+  --blueteam: #60a5fa;
+  --blueteam-soft: rgba(96, 165, 250, 0.1);
+  --ok: #4ade80;
+  --ok-soft: rgba(74, 222, 128, 0.1);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.1);
+  --err: #f87171;
+  --err-soft: rgba(248, 113, 113, 0.1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-muted: var(--card-muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-redteam: var(--redteam);
+  --color-redteam-soft: var(--redteam-soft);
+  --color-blueteam: var(--blueteam);
+  --color-blueteam-soft: var(--blueteam-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-err: var(--err);
+  --color-err-soft: var(--err-soft);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-feature-settings: "cv11";
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 8px;
+  border: 3px solid var(--background);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* markdown (summary.md) */
+.md h1, .md h2, .md h3 { font-weight: 600; margin-top: 1.25em; margin-bottom: .5em; }
+.md h1 { font-size: 1.15rem; } .md h2 { font-size: 1.05rem; } .md h3 { font-size: .95rem; }
+.md p { margin: .5em 0; line-height: 1.6; }
+.md ul { margin: .5em 0; padding-left: 1.2em; list-style: disc; }
+.md li { margin: .2em 0; }
+.md code { font-family: var(--font-mono); font-size: .85em; background: var(--card-muted); padding: .1em .35em; border-radius: 4px; }
+.md pre { background: var(--card-muted); border: 1px solid var(--border); border-radius: 8px; padding: .75em 1em; overflow-x: auto; margin: .75em 0; }
+.md pre code { background: transparent; padding: 0; }
+.md table { width: 100%; border-collapse: collapse; margin: .75em 0; font-size: .85rem; }
+.md th, .md td { border: 1px solid var(--border); padding: .4em .6em; text-align: left; }
+.md th { background: var(--card-muted); font-weight: 600; }
+.md blockquote { border-left: 3px solid var(--border-strong); padding-left: .8em; color: var(--muted-foreground); margin: .6em 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Входные анимации: time-based CSS — считаются по времени, а не по кадрам,
+   поэтому завершаются при любой частоте кадров и используют композитор GPU
+   (только opacity/transform). Готово к 120 Гц. */
+@keyframes sec-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes sec-pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.sec-enter { animation: sec-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sec-pop { animation: sec-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
