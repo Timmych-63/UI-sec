@@ -16,3 +16,16 @@ test('three source kinds are persisted as metadata without accessing their sourc
   recordFunctionalRun(run);recordFunctionalRun(run);assert.deepEqual(workspace().runs,[run]);
  }finally{delete process.env.SEC_QA_DATA_DIR;rmSync(dir,{recursive:true,force:true});}
 });
+
+test('model journal preserves independent functional history and deduplicates entries',async()=>{
+ const {recordModelRun,modelHistory}=await import('../lib/qa-workspace.ts');
+ const dir=mkdtempSync(join(tmpdir(),'sec-model-journal-'));process.env.SEC_QA_DATA_DIR=dir;
+ try {
+  assert.deepEqual(modelHistory(),[]);
+  const time=new Date().toISOString();
+  const run={id:'model-test',model:'qwen3:4b-instruct-2507-q4_K_M',status:'INCOMPLETE',startedAt:time,finishedAt:time,results:[]};
+  const functional={id:'functional-test',status:'PASS',passed:10,cleanup:'PASS',elapsedSeconds:1,finishedAt:time};
+  recordFunctionalRun(functional);recordModelRun(run);recordModelRun(run);
+  assert.deepEqual(modelHistory(),[run]);assert.deepEqual(workspace().runs,[functional]);
+ }finally{delete process.env.SEC_QA_DATA_DIR;rmSync(dir,{recursive:true,force:true});}
+});

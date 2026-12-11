@@ -76,3 +76,11 @@ Development verification: actual core CLI offline build from the pinned Shop50 G
 Operator supplied the terminal transcript and a screenshot of the new Project Brain screen for archive R3 at code commit `6bea38b1039a666d4e462e9f82b96cccfc9e141d`. The archive passed its SHA-256 check; dependency installation completed (peer warnings), all 22 UI tests passed, and the production build succeeded. The fresh core run reported BRAIN_READY, NOT_PERFORMED, zero model calls, 72 discovered files, 49 indexed, 23 excluded (16 sensitive/generated paths, 7 unsupported formats), 6 component groups, 0 parse errors, and partial indexing. The pinned Shop50 commit and snapshot matched, the viewer printed PROJECT BRAIN VERIFIED: 49/72, and the UI started locally on port 3002. The screenshot shows the six groups and checked-at-startup status at 19:57:17. Fresh run directory basename: `8e0c6fe796cf47a0aa80db6770aa23fb`.
 
 Disposition: R3 integrated documentation startup and presentation accepted on Windows. The earlier R2 functional and independent model QA evidence remains valid for those tested scenarios; neither a fresh R3 Docker run nor an R3 model benchmark was evidenced by this transcript. Full agent orchestration, runtime/security evaluation, and arbitrary-target qualification are outside the verified scope. No need to reinstall this checkpoint.
+
+## R4 — рабочий QA-прогон
+
+В разделе «Рабочий QA-прогон» собраны три независимых этапа: проверенный при запуске снимок из ядра SEC, четыре фиксированных учебных задания локальной модели и десять обычных функциональных проверок закреплённого Shop50. Оператор запускает оценки и тесты отдельно. Модель не управляет тестами.
+ 
+Журнал оценок сохраняется рядом с существующим журналом функциональных тестов (до 100 записей). Незавершённое измерение отличается от неправильного ответа. Экспорт JSON сохраняет текущие наблюдения трёх источников с отметкой времени; это не единый результат выполнения и не оценка безопасности.
+
+R3 подтверждена на Windows (22/22 теста и сборка, 49/72 файлов). R4: 23/23 автоматических теста и production build в среде разработки; повторный прогон Windows ещё не выполнен.
