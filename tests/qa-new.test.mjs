@@ -25,3 +25,15 @@ test('operator can stop while waiting before snapshot; no repository accessed',a
  try{const job=startFunctionalJob('manual');assert.equal(job.waitingFor,'snapshot');assert.equal(job.steps.length,0);stopFunctionalJob();for(let i=0;i<20&&getFunctionalJob().status==='STOPPING';i++)await new Promise(r=>setTimeout(r,5));assert.equal(getFunctionalJob().status,'STOPPED');assert.equal(getFunctionalJob().waitingFor,null);assert.equal(getFunctionalJob().cleanup,'NOT_RUN');}
  finally{if(old===undefined)delete process.env.SEC_SHOP50_REPO;else process.env.SEC_SHOP50_REPO=old;if(oldData===undefined)delete process.env.SEC_QA_DATA_DIR;else process.env.SEC_QA_DATA_DIR=oldData;rmSync(dir,{recursive:true,force:true});}
 });
+import {scoreAnswer} from '../lib/qa-model.ts';
+test('observed decimal five is mathematically correct; exact formatting is reported independently',()=>{
+ assert.deepEqual(scoreAnswer('A1','5.0','5'),{correct:true,formatExact:false});
+ assert.deepEqual(scoreAnswer('A1','5','5'),{correct:true,formatExact:true});
+ assert.equal(scoreAnswer('A1','5.0000000000000001','5').correct,false);
+ assert.equal(scoreAnswer('A1','5 things','5').correct,false);
+ assert.equal(scoreAnswer('B1','apply','Apply').correct,false);
+});
+test('observed live answer 5.0 is qualified by the evaluator without relaxing other tasks',async()=>{
+ let i=0;const out=await evaluateModel('qwen3:4b-instruct-2507-q4_K_M',async()=>Response.json({done:true,message:{content:JSON.stringify({answer:i===0?(i++,'5.0'):QUESTIONS[i++].expected})},prompt_eval_count:20,eval_count:3}));
+ assert.equal(out.length,4);assert.ok(out.every(r=>r.correct));assert.equal(out[0].formatExact,false);
+});

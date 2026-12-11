@@ -37,3 +37,9 @@ powershell -NoProfile -File .\Install-QA.ps1
 ```
 
 Open http://127.0.0.1:3001/qa. For the local-model benchmark, start Ollama separately and ensure the two listed models are already installed. No automatic download is performed. This launcher is only for the fixed functional QA workspace, not general-purpose SEC orchestration.
+
+## Windows field verification — 2026-12-11
+
+Observed on operator-provided screenshots for commit 0acf552: 17/17 automated tests, production build and localhost startup, Docker 29.9.3. The fixed Shop50 suite returned PASS 10/10 in 24.8 seconds and saved the journal with cleanup PASS. Host telemetry returned CPU/RAM/UI RSS and RTX 5060 VRAM. Both Qwen models completed all four educational questions; the previous evaluator marked decimal text "5.0" incorrect against "5", while the three other answers matched exactly.
+
+R2 fixes that confirmed numeric scoring issue and distinguishes exact representation from correct numeric value. It also labels current and historical sections separately and presents current executor status plus the latest saved run on Overview. The old scores remain observations of the earlier build, not new measured scores. New tests replay the observed response. This QA checkpoint does not establish a general security result or full core integration.
