@@ -56,3 +56,17 @@ Archive SHA-256: `c7728a8430d5a4ff2c384b76479dfcff249177dd6e9487b1b63a3b09192058
 - No new defects evident in the supplied screenshots. Live resources had been demonstrated in the previous version.
 
 Disposition: accept the fixed functional QA UI checkpoint for the observed scenarios. Not a qualification of arbitrary imported targets, an autonomous agent workflow, semantic indexing for arbitrary projects, or overall application security. Manual gate/stop unit and HTTP tests passed during development; a complete manual-mode Docker run on the Windows host was not evidenced. Folder/ZIP inventory and full core integration have not been independently field-qualified.
+
+## R3 — Project Brain integration
+
+The integrated launcher uses the exact verified SEC checkout `707c64d0ab67ce0e815b9235482ae13e20dff12b` and the pinned Shop50 commit. It builds a fresh offline Project Brain snapshot (no model, Docker execution, or agent dispatch), runs the core's existing `project_brain.viewer --check`, then starts the same QA UI with the aggregate metadata export. The UI shows the checked-at-startup status, snapshot identifiers, counts, and component grouping on Overview and Project Brain. A normal QA-only launch explicitly reports the core not connected. Historical benchmark and functional data stay separate.
+
+Windows, from the extracted UI directory:
+
+```powershell
+powershell -NoProfile -File .\Start-IntegratedQA.ps1 -Install -Port 3002
+```
+
+Defaults match the earlier verified Windows setup: SEC viewer worktree at `C:\Sec 3\Sec-project-brain-readonly-viewer`, Python at `C:\Sec 3\Sec\.venv\Scripts\python.exe`, and Shop50 at `$env:USERPROFILE\shop50-stage-2.1`. Override with `-CoreRoot`, `-Python`, or `-Shop50` if needed. The launcher rejects wrong commits and tracked changes in the core. Fresh artifacts are retained under `%LOCALAPPDATA%\SEC-QA\brain-runs`. Start Docker Desktop for functional QA; Ollama is only needed for the separate fixed educational evaluation.
+
+Development verification: actual core CLI offline build from the pinned Shop50 Git object, viewer check (72 files, 49 indexed, 23 excluded, 6 groups, 0 parse errors), 7/7 core viewer tests, 22/22 UI tests and production build, GET bridge smoke with actual viewer export, and POST rejected. Windows integrated launcher remains to be field-tested. This bridge does not dispatch the general-purpose core agent workflow or expose source files. The check is local consistency, not a signature or runtime qualification.
