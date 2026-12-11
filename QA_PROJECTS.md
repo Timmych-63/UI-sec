@@ -21,3 +21,19 @@ The launcher starts only the functional QA interface, not the general-purpose co
 ## Next acceptance scope
 
 Maintain the current UI design and the pinned core baseline. Add read-only project inventory with explicit import review; validate source identity and show exclusions. Evaluate local models on fixed educational QA tasks (not arbitrary command generation or exploitation). Show role, task, actual token usage, resources, quality, and source evidence. Manual, assisted (operator approval), and automatic fixed functional suite modes must clearly show their scope. No fabricated live data. Preserve existing tests, local-only binding, explicit errors and cleanup. Validate the entire ordinary Shop50 workflow with real logs before calling integration complete.
+
+## Increment 2: local functional QA
+
+- Inventories of local folders (including already-cloned Git projects) and ZIP central-directory metadata are computed in the browser. No source content is sent or executed. The ZIP reader supports bounded ordinary UTF-8 ZIP only. A Git URL registration does not fetch or clone.
+- Three modes for the same fixed Shop50 suite: manual (before each non-cleanup phase), assisted (before tests), automatic (no interim confirmation). Waiting expires after five minutes. Cleanup is never gated. No project/model-selected commands.
+- Independent local-model benchmark: four fixed fictional tasks using two specified Qwen models via Ollama at port 11434. Exact-answer score, actual response token counters, duration, and per-question results; unmeasured on transport/schema errors. No tools, project source or model-directed execution. Model results are session-only.
+- Live CPU/RAM/UI RSS and GPU/VRAM when NVIDIA-SMI is available. These are host observations, distinct from the explicitly historical resource charts.
+- Existing Project Brain report viewer remains pinned and read-only; this increment does not implement a generalized semantic index.
+
+Install on Windows from the UI directory with Node.js 24+, Docker Desktop started, and the pinned Shop50 checkout:
+
+```powershell
+powershell -NoProfile -File .\Install-QA.ps1
+```
+
+Open http://127.0.0.1:3001/qa. For the local-model benchmark, start Ollama separately and ensure the two listed models are already installed. No automatic download is performed. This launcher is only for the fixed functional QA workspace, not general-purpose SEC orchestration.
