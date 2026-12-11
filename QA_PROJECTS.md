@@ -43,3 +43,16 @@ Open http://127.0.0.1:3001/qa. For the local-model benchmark, start Ollama separ
 Observed on operator-provided screenshots for commit 0acf552: 17/17 automated tests, production build and localhost startup, Docker 29.9.3. The fixed Shop50 suite returned PASS 10/10 in 24.8 seconds and saved the journal with cleanup PASS. Host telemetry returned CPU/RAM/UI RSS and RTX 5060 VRAM. Both Qwen models completed all four educational questions; the previous evaluator marked decimal text "5.0" incorrect against "5", while the three other answers matched exactly.
 
 R2 fixes that confirmed numeric scoring issue and distinguishes exact representation from correct numeric value. It also labels current and historical sections separately and presents current executor status plus the latest saved run on Overview. The old scores remain observations of the earlier build, not new measured scores. New tests replay the observed response. This QA checkpoint does not establish a general security result or full core integration.
+
+## R2 acceptance checkpoint — operator screenshots, 2026-12-11
+
+Tested code: `627c508fe9e783bb3f1b2841ef4f62e86cd9c30c` (SEC-QA-Next-R2.zip).
+Archive SHA-256: `c7728a8430d5a4ff2c384b76479dfcff249177dd6e9487b1b63a3b09192058ee`.
+
+- R2 development checks: 19/19 automated tests and production build PASS. The operator screenshots demonstrate R2 running on Windows; the R2 installation transcript was not supplied.
+- Persistence after update/restart: the previous automatic run (10/10, 24.8 s, cleanup PASS) is present in the local journal.
+- Corrected Qwen3 4B evaluation: COMPLETE, 4/4 measured, 4/4 correct, exact representation 3/4. The observed answer "5.0" is accepted as correct in a different representation. Qwen2.5 Coder was measured in the prior version, not repeated in R2.
+- Assisted selection: final UI shows the confirmation-before-tests mode, PASS 10/10, 123.6 s wall time, all five phases PASS, cleanup PASS, journal SAVED. Screenshot does not independently record the confirmation click or isolated time spent waiting.
+- No new defects evident in the supplied screenshots. Live resources had been demonstrated in the previous version.
+
+Disposition: accept the fixed functional QA UI checkpoint for the observed scenarios. Not a qualification of arbitrary imported targets, an autonomous agent workflow, semantic indexing for arbitrary projects, or overall application security. Manual gate/stop unit and HTTP tests passed during development; a complete manual-mode Docker run on the Windows host was not evidenced. Folder/ZIP inventory and full core integration have not been independently field-qualified.
