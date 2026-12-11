@@ -4,6 +4,7 @@ param(
     [switch]$InstallOnly
 )
 $ErrorActionPreference = 'Stop'
+$env:NEXT_TELEMETRY_DISABLED = '1'
 Set-Location -LiteralPath $PSScriptRoot
 $node = & node.exe -p "process.versions.node"
 if ($LASTEXITCODE -ne 0 -or [int]($node.Split('.')[0]) -lt 24) { throw "Install Node.js 24 or newer" }

@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { Model, ModelResult } from './qa-model';
 
 export type Project = { id:string; name:string; kind:'local'|'git'|'zip'; reference:string; revision:string; registeredAt:string };
-export type RunSummary = { id:string; status:'PASS'|'FAIL'|'STOPPED'; passed:number|null; cleanup:'PASS'|'FAIL'|'NOT_RUN'; elapsedSeconds:number; finishedAt:string; mode?:'manual'|'assisted'|'automatic';steps?:{phase:string;status:string}[];message?:string };
+export type RunSummary = { id:string; status:'PASS'|'FAIL'|'STOPPED'; passed:number|null; cleanup:'PASS'|'FAIL'|'NOT_RUN'; elapsedSeconds:number; finishedAt:string; mode?:'manual'|'assisted'|'automatic';steps?:{phase:string;status:string;startedAt?:string;finishedAt?:string;elapsedMs?:number;errorCode?:string}[];message?:string };
 export type ModelRunSummary = { id:string; model:Model; status:'COMPLETE'|'INCOMPLETE'; startedAt:string; finishedAt:string; results:ModelResult[] };
 type Store = { projects:Project[]; runs:RunSummary[]; modelRuns?:ModelRunSummary[] };
 const directory = () => process.env.SEC_QA_DATA_DIR || join(homedir(), '.sec-qa');

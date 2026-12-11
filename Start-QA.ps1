@@ -3,6 +3,7 @@ param(
     [int]$Port = 3001
 )
 $ErrorActionPreference = 'Stop'
+$env:NEXT_TELEMETRY_DISABLED = '1'
 Set-Location -LiteralPath $PSScriptRoot
 if (-not (Test-Path -LiteralPath $Shop50 -PathType Container)) { throw "Shop50 folder not found" }
 $commit = git -C $Shop50 rev-parse HEAD
